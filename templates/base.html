@@ -1,0 +1,42 @@
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Каталог книг{% endblock %} · BookManager</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="{{ url_for('catalog') }}">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="9" fill="#146650"/>
+          <path d="M18 12Q14 9 7 10V25Q14 24 18 27Q22 24 29 25V10Q22 9 18 12V27" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        BookManager
+      </a>
+      {% if g.user %}
+      <div class="menu">
+        {% for endpoint, label in [('catalog','Каталог'), ('ops.cart','Корзина'), ('ops.orders','Заказы'), ('ops.receipts','Поставки'), ('reports.index','Отчёты'), ('management.audit','Журнал'), ('auth.staff','Сотрудники')] %}
+          {% if endpoint not in ('auth.staff','reports.index','management.audit') or g.user.role == 'admin' %}
+            <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}{% if endpoint == 'ops.cart' and session.cart %} ({{ session.cart|length }}){% endif %}</a>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="profile">
+        <div>{{ g.user.name }}<small>{{ 'Администратор' if g.user.role == 'admin' else 'Продавец' }}</small></div>
+        <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="secondary">Выйти</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+  <main class="wrap">
+    {% for kind, message in get_flashed_messages(with_categories=true) %}
+      <div role="status" class="notice {{ kind }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

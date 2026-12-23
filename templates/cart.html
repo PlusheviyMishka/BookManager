@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Корзина{% endblock %}
+{% block content %}
+<h1>Корзина</h1>
+{% if books %}
+<form method="post" class="split" id="basket">
+  {{ csrf() }}
+  <section class="panel">
+    <h2>Выбранные издания</h2>
+    <p class="muted">До подтверждения книги остаются свободными.</p>
+    {% for b in books %}
+      <div class="line item">
+        <div><strong>{{ b.title }}</strong>
+          <small>№ {{ b.id }} · {{ b.publisher }} · ISBN {{ b.isbn }}</small>
+          <small>{{ b.price }} ₽ за шт. · Доступно {{ b.available }}</small>
+        </div>
+        <input aria-label="Количество {{ b.title }}, {{ b.publisher }}" type="number" name="qty_{{ b.id }}" required min="1" max="2147483647" value="{{ b.qty }}" data-price="{{ b.price }}">
+        <button formnovalidate name="remove" value="{{ b.id }}" class="secondary" aria-label="Убрать {{ b.title }}">×</button>
+      </div>
+    {% endfor %}
+    <div class="line"><a class="reset" href="/">+ Добавить книги</a><strong id="sum"></strong></div>
+  </section>
+  <section class="panel fields">
+    <h2>Оформление</h2>
+    <label>Операция
+      <select name="mode" id="mode">
+        {% for val,label in [('reserve','Бронирование'),('sale','Продажа с полки'),('receipt','Приёмка поставки')] %}
+        <option value="{{ val }}" {% if request.form.get('mode') == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <fieldset id="reserve" class="fields">
+      <label>Имя покупателя<input name="buyer" maxlength="100" required value="{{ request.form.get('buyer','') }}"></label>
+      <label>Телефон <span class="muted">· необязательно</span><input name="phone" type="tel" placeholder="+7" value="{{ request.form.get('phone','') }}"></label>
+      <label>Хранить до, МСК<input type="datetime-local" name="deadline" value="{{ request.form.get('deadline','') }}"><small>Если не указать срок, резерв действует 3 дня.</small></label>
+    </fieldset>
+    <fieldset id="receipt" class="fields">
+      <label>Поставщик<select name="supplier" required>
+        <option value="">Выберите поставщика</option>
+        {% for s in suppliers %}<option value="{{ s.id }}" {% if request.form.get('supplier',type=int)==s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select></label>
+    </fieldset>
+    <button id="submit-order">Подтвердить</button>
+  </section>
+</form>
+<script src="{{ url_for('static', filename='cart.js') }}"></script>
+{% else %}
+<section class="empty"><h2>Корзина пуста</h2><a href="/" class="reset">Выбрать книги в каталоге</a></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!*.py
+!sql/
+!sql/**
+!fixtures/
+!fixtures/**
+!queries/
+!queries/**
+!tests/
+!tests/*.py
+!templates/
+!templates/**
+!static/
+!static/**

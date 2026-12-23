@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% macro heading(key, label) %}
+  {% set active = sort.lstrip('-') == key %}
+  <th scope="col" {% if active %}aria-sort="{{ 'descending' if sort.startswith('-') else 'ascending' }}"{% endif %}>
+    <a href="{{ link(sort='-' + key if sort == key else key) }}">
+      {{ label }} <span aria-hidden="true">{{ '↑' if sort == key else '↓' if active else '↕' }}</span>
+    </a>
+  </th>
+{% endmacro %}
+
+{% block content %}
+<div class="page-title">
+  <h1>Каталог книг</h1>
+  {% if g.user.role == 'admin' %}
+    <a class="reset" href="{{ url_for('management.directory',kind='works') }}">Справочники</a>
+    <a class="primary" href="{{ url_for('management.edition') }}">+ Новое издание</a>
+  {% endif %}
+</div>
+<div class="tools">
+  <form method="get" action="{{ url_for('catalog') }}" role="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/>
+    </svg>
+    <input type="search" name="q" value="{{ q }}" maxlength="150"
+           placeholder="Название, автор или ISBN" aria-label="Название, автор или ISBN">
+    <input type="hidden" name="stock" value="{{ stock }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <button>Найти</button>
+  </form>
+  <nav aria-label="Фильтр по доступности">
+    {% for key, label in [('all', 'Все'), ('free', 'Доступны'), ('empty', 'Нет свободных')] %}
+      <a href="{{ link(stock=key) }}" {% if stock == key %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    {% if g.user.role == 'admin' %}
+    <a href="{{ link(stock='archived') }}" {% if stock=='archived' %}aria-current="true"{% endif %}>Архив</a>
+    {% endif %}
+  </nav>
+</div>
+
+<section aria-label="Результаты поиска">
+  {% if books %}
+  <table>
+    <thead>
+      <tr>
+        {{ heading('title', 'Название и автор') }}
+        <th scope="col">Издание</th>
+        <th scope="col">Полка</th>
+        {{ heading('price', 'Цена') }}
+        <th scope="col">В магазине</th>
+        <th scope="col">В резерве</th>
+        {{ heading('available', 'Доступно') }}
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for book in books %}
+      <tr>
+        <td>
+          <div class="book">
+            <span class="cover" style="--color: {{ ['#34746c','#516590','#ac6347','#435871','#8c484b','#886399','#ad853b'][(book.id - 1) % 7] }}" aria-hidden="true"></span>
+            <div><strong>{{ book.title }}</strong><small>{{ book.authors or 'Автор не указан' }}</small></div>
+          </div>
+        </td>
+        <td class="edition">{{ book.publisher }}, {{ book.publication_year }}<small>ISBN {{ book.isbn }}</small></td>
+        <td data-label="Полка">{{ book.shelf or '—' }}</td>
+        <td data-label="Цена">{{ ('%.2f'|format(book.price)).removesuffix('.00').replace('.', ',') }} ₽</td>
+        <td data-label="В магазине">{{ book.stock }}</td>
+        <td data-label="В резерве">{{ book.reserved }}</td>
+        <td data-label="Доступно"><strong class="qty{{ ' zero' if book.available == 0 }}">{{ book.available }}</strong></td>
+        <td class="add">
+          {% if stock != 'archived' %}
+          <form method="post" action="{{ url_for('ops.add', book=book.id, q=q, sort=sort, stock=stock, page=page) }}">
+            {{ csrf() }}
+            <button class="secondary" aria-label="Добавить {{ book.title }}, {{ book.publisher }}">+ В корзину</button>
+          </form>
+          {% endif %}
+          {% if g.user.role == 'admin' %}
+            <a class="edit-link" href="{{ url_for('management.edition', number=book.id) }}">Изменить</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <footer>
+    <span>{{ offset + 1 }}–{{ offset + books|length }} из {{ total }}</span>
+    {% if q or stock != 'all' %}<a class="reset" href="{{ url_for('catalog') }}">Сбросить фильтры</a>{% endif %}
+    {% if pages > 1 %}
+    <div class="pages">
+      {% if page > 1 %}<a href="{{ link(page=page-1) }}" aria-label="Предыдущая страница">‹</a>{% endif %}
+      {% for n in range([1, page-2]|max, [pages, page+2]|min + 1) %}
+        <a href="{{ link(page=n) }}" {% if n == page %}aria-current="page"{% endif %}>{{ n }}</a>
+      {% endfor %}
+      {% if page < pages %}<a href="{{ link(page=page+1) }}" aria-label="Следующая страница">›</a>{% endif %}
+    </div>
+    {% endif %}
+  </footer>
+  {% else %}
+    <div class="empty">
+      <h2>Книг не найдено</h2>
+      <p>Проверьте название, автора или ISBN и выбранный фильтр.</p>
+      <a class="reset" href="{{ url_for('catalog') }}">Показать весь каталог</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

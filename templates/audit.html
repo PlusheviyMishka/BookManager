@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Журнал изменений{% endblock %}
+{% block content %}
+<h1>Журнал изменений</h1>
+<section class="panel">
+  <form class="line filters">
+    <label>Объект
+      <select name="entity">
+        <option value="">Все изменения</option>
+        <option value="editions" {% if filters.entity=='editions' %}selected{% endif %}>Издания</option>
+        <option value="orders" {% if filters.entity=='orders' %}selected{% endif %}>Заказы</option>
+      </select>
+    </label>
+    <label>Номер записи<input name="number" type="number" min="1" value="{{ filters.number }}"></label>
+    <button>Найти</button>
+  </form>
+  {% set labels = {'stock':'Остаток', 'price':'Цена', 'status':'Статус', 'active':'В продаже', 'shelf':'Полка',
+    'work_id':'Произведение', 'publication_year':'Год издания', 'publisher':'Издательство', 'isbn':'ISBN',
+    'closed_by':'Завершил', 'created_by':'Оформил', 'closed_at':'Завершение', 'created_at':'Создание',
+    'customer_name':'Получатель', 'phone':'Телефон','expires_at':'Срок хранения','id':'Номер'} %}
+  {% for d in docs[:10] %}
+    <details class="event">
+      <summary>
+        <strong>{{ 'Заказ' if d.table_name=='orders' else 'Издание' }} № {{ d.record_id }}</strong>
+        · {{ {'INSERT':'Создание','UPDATE':'Изменение','DELETE':'Удаление'}[d.action] }}
+        · {{ d.name }} · {{ d.changed_at.strftime('%d.%m.%Y %H:%M:%S') }}
+        <small>{% for field, old, new in d.changes %}{{ labels.get(field,field) }}{{ ', ' if not loop.last }}{% endfor %}</small>
+      </summary>
+      {% for field, old, new in d.changes %}
+      <div class="change">
+        <strong>{{ labels.get(field,field) }}</strong>
+        <span>{{ old if old is not none else '—' }}</span><span>→</span>
+        <span>{{ new if new is not none else '—' }}</span>
+      </div>
+      {% else %}<p>Значения не изменились.</p>{% endfor %}
+    </details>
+  {% else %}<p>Нет записей. Сюда попадут изменения изданий и заказов после установки журнала.</p>{% endfor %}
+  {% include "pager.html" %}
+</section>
+{% endblock %}

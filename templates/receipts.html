@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Поставки{% endblock %}
+{% block content %}
+<h1>Поставки</h1>
+<div class="split">
+  <section class="panel">
+    <h2>История поступлений</h2>
+    <form method="get" class="line filters">
+      <label>Издание<input name="isbn" type="search" placeholder="Все издания или точный ISBN" value="{{ filters.isbn }}"></label>
+      <button>Найти</button>
+    </form>
+    {% for d in docs[:10] %}
+    <div class="line">
+      <div><strong>№ {{ d.id }} · {{ d.supplier }}</strong>
+        <small>{{ d.received_at.strftime('%d.%m.%Y %H:%M') }} · {{ d.employee }}</small>
+        {{ d.contents }}
+      </div>
+      <strong>{{ d.quantity }} шт.</strong>
+    </div>
+    {% else %}<p>Поступлений не найдено.</p>{% endfor %}
+    {% include "pager.html" %}
+  </section>
+  <section class="panel">
+    <h2>Приёмка</h2>
+    <p>Добавьте издания <a class="reset" href="/">из каталога</a> в корзину и выберите «Приёмка поставки» или загрузите CSV.</p>
+    <form method="post" enctype="multipart/form-data" class="fields">
+      {{ csrf() }}
+      <label>Поставщик<select name="supplier" required>
+        <option value="">Выберите поставщика</option>
+        {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select></label>
+      <label>Файл CSV<input type="file" name="file" accept=".csv" required><small>UTF-8 · первая строка <code>isbn;quantity</code></small></label>
+      <button>Принять поставку из CSV</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

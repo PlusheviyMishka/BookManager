@@ -1,0 +1,49 @@
+name: bookmanager
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: bookmanager
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Run python setup_env.py}
+    command: ["postgres", "-c", "timezone=Europe/Moscow"]
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - books:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "bookmanager"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  setup:
+    build: .
+    environment:
+      PGHOST: db
+      PGDATABASE: bookmanager
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run python setup_env.py}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run python setup_env.py}
+      SELLER_PASSWORD: ${SELLER_PASSWORD:?Run python setup_env.py}
+      SECRET_KEY: ${SECRET_KEY:?Run python setup_env.py}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "init_db.py"]
+
+  web:
+    build: .
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Run python setup_env.py}
+      PGHOST: db
+      PGDATABASE: bookmanager
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run python setup_env.py}
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8000"
+    command: ["waitress-serve", "--listen=0.0.0.0:8000", "app:app"]
+
+volumes:
+  books:

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<section class="panel login">
+  <h1>Вход в магазин</h1>
+  <form method="post" class="fields">
+    {{ csrf() }}
+    <label>Логин<input name="login" required autofocus maxlength="40" autocomplete="username"></label>
+    <label>Пароль<input type="password" name="password" required autocomplete="current-password"></label>
+    <button>Войти</button>
+  </form>
+  <p class="muted">Учётные записи создаёт администратор магазина.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Заказ № {{ doc.id }}{% endblock %}
+{% block content %}
+<h1>Заказ № {{ doc.id }}</h1>
+<div class="split">
+  <section class="panel">
+    <h2>Состав заказа</h2>
+    {% for line in lines %}
+    <div class="line">
+      <div><strong>{{ line.title }}</strong>
+        <small>ISBN {{ line.isbn }} · Полка {{ line.shelf or '—' }}</small>
+        {{ line.quantity }} × {{ line.unit_price }} ₽
+      </div>
+      <strong>{{ line.amount }} ₽</strong>
+    </div>
+    {% endfor %}
+    <div class="line"><strong>Итого</strong><strong>{{ lines|sum(attribute='amount') }} ₽</strong></div>
+    <a class="reset" href="{{ url_for('ops.orders') }}">← К заказам</a>
+  </section>
+  <section class="panel">
+    <h2>{{ states[doc.state] }}</h2>
+    <p>{{ doc.customer_name or 'Продажа с полки' }} {{ doc.phone or '' }}</p>
+    {% if doc.state in ('reserved', 'expired') %}
+      <p><strong>Срок хранения до {{ doc.expires_at.strftime('%d.%m.%Y %H:%M') }} МСК</strong></p>
+    {% endif %}
+    <p class="muted">Оформление · {{ doc.creator }}<br>{{ doc.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+    {% if doc.closed_at %}<p class="muted">Завершение · {{ doc.finisher }}<br>{{ doc.closed_at.strftime('%d.%m.%Y %H:%M') }}</p>{% endif %}
+    {% if doc.state == 'reserved' %}
+      <form method="post" action="{{ url_for('ops.finish',number=doc.id) }}" class="fields">
+        {{ csrf() }}
+        <button name="result" value="issued">Выдать заказ</button>
+        <button name="result" value="cancelled" class="secondary">Отменить резерв</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

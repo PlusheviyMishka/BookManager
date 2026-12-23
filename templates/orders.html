@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Заказы{% endblock %}
+{% block content %}
+<h1>Заказы</h1>
+<section class="panel">
+  <form method="get" class="line filters">
+    <label>Покупатель или номер заказа<input type="search" name="q" placeholder="Имя, телефон или №" value="{{ filters.q }}"></label>
+    <label>Книга в заказе<input type="search" name="book" placeholder="Название или ISBN" value="{{ filters.book }}"></label>
+    <label>Показать<select name="state">
+      <option value="active">К выдаче</option>
+      <option value="all" {% if not active %}selected{% endif %}>Все заказы и продажи</option>
+    </select></label>
+    <button>Найти</button>
+  </form>
+  {% for d in docs[:10] %}
+    <a class="line document" href="{{ url_for('ops.order', number=d.id) }}">
+      <div><strong>№ {{ d.id }} · {{ d.customer_name or 'Продажа с полки' }}</strong> {{ d.phone or '' }}
+        <small>{{ d.contents }}</small></div>
+      <div><strong>{{ states[d.state] }}</strong>
+        <small>{% if d.state == 'reserved' %}До {{ d.expires_at.strftime('%d.%m.%Y %H:%M') }}{% else %}{{ (d.closed_at or d.expires_at).strftime('%d.%m.%Y %H:%M') }}{% endif %}</small>
+      </div>
+      <strong>{{ d.total }} ₽ →</strong>
+    </a>
+  {% else %}<p>Подходящих заказов нет. <a class="reset" href="{{ url_for('ops.orders',state='all') }}">Вся история</a></p>{% endfor %}
+  {% include "pager.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<h1>Отчёты</h1>
+<nav class="tabs">
+  {% for name, info in reports.items() %}
+    <a href="{{ url_for('reports.index',report=name) }}" {% if name==key %}aria-current="true"{% endif %}>{{ info[0] }}</a>
+  {% endfor %}
+</nav>
+<section class="panel">
+  <form class="line filters">
+    <input type="hidden" name="report" value="{{ key }}">
+    {% set input_type = 'month' if key == 'monthly' else 'date' %}
+    <label>С<input type="{{ input_type }}" name="start" value="{{ filters.start }}" required></label>
+    <label>По включительно<input type="{{ input_type }}" name="end" value="{{ filters.end }}" required></label>
+    {% if key=='threshold' %}
+      <label>Продано не менее, шт.<input name="minimum" type="number" min="1" required value="{{ minimum }}"></label>
+    {% endif %}
+    <button>Показать</button>
+  </form>
+  {% if key == 'monthly' %}
+    <div class="line">
+      <div>Сравнение с предыдущим календарным месяцем. Текущий месяц ещё не завершён.
+        <small>{% if refreshed %}Обновлено {{ refreshed.refreshed_at.strftime('%d.%m.%Y %H:%M:%S') }} МСК.{% endif %} После продажи или выдачи обновите сводку.</small>
+      </div>
+      <form method="post" action="{{ url_for('reports.refresh') }}">
+        {{ csrf() }}
+        <input type="hidden" name="start" value="{{ filters.start }}">
+        <input type="hidden" name="end" value="{{ filters.end }}">
+        <button class="secondary">Обновить сводку</button>
+      </form>
+    </div>
+  {% elif key == 'staff' %}
+    <p class="muted">Продажа относится к сотруднику, выдавшему заказ. В поставках учитывается сотрудник, принявший книги.</p>
+  {% elif key == 'rating' %}
+    <p class="muted">Место определяется по проданным экземплярам внутри каждого месяца за выбранные даты. При равном количестве места совпадают.</p>
+  {% else %}
+    <p class="muted">Продажи учитываются по дате выдачи. Активные, отменённые и просроченные резервы исключены.</p>
+  {% endif %}
+  {% if docs %}
+  <div class="report-grid" style="--cols: {{ reports[key][1]|length }}" role="table" aria-label="{{ reports[key][0] }}">
+    <div class="report-header" role="row">
+      {% for col in reports[key][1] %}<strong role="columnheader">{{ col }}</strong>{% endfor %}
+    </div>
+    {% for row in docs[:10] %}
+    <div class="report-row" role="row">
+      {% for field, value in row.items() %}
+      <span role="cell" data-label="{{ reports[key][1][loop.index0] }}" {% if field=='difference' %}class="{{ 'growth' if value>0 else 'decline' if value<0 }}"{% endif %}>
+        {% if field=='month' %}{{ value.strftime('%m.%Y') }}
+        {% elif field=='day' %}{{ value.strftime('%d.%m.%Y') }}
+        {% elif field in ('revenue','previous','difference') %}{{ '+' if field=='difference' and value>0 }}{{ '{:,.2f}'.format(value).replace(',', ' ').replace('.', ',') }}
+        {% else %}{{ value }}{% endif %}
+      </span>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p>За выбранный период данных нет.</p>{% endif %}
+  {% include "pager.html" %}
+</section>
+{% endblock %}

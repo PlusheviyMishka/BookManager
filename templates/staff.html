@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Сотрудники{% endblock %}
+{% block content %}
+<h1>Сотрудники</h1>
+<div class="split">
+  <section class="panel">
+    <h2>Учётные записи</h2>
+    {% for person in people %}
+    <div class="line">
+      <div><strong>{{ person.name }}</strong> · {{ person.login }}
+        <small>{{ 'Администратор' if person.role == 'admin' else 'Продавец' }} · {{ 'Доступ открыт' if person.active else 'Доступ отключён' }}</small>
+      </div>
+      {% if person.id != g.user.id %}
+        <form method="post">
+          {{ csrf() }}
+          <input type="hidden" name="employee" value="{{ person.id }}">
+          <button name="action" value="toggle" class="secondary">{{ 'Отключить' if person.active else 'Включить' }}</button>
+        </form>
+      {% else %}<span class="muted">Вы</span>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Новый сотрудник</h2>
+    <form method="post" class="fields">
+      {{ csrf() }}
+      <label>Имя и фамилия<input name="name" required maxlength="100"></label>
+      <label>Логин<input name="login" required maxlength="40" autocomplete="off"></label>
+      <label>Пароль<input type="password" name="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+      <label>Роль<select name="role"><option value="seller">Продавец</option><option value="admin">Администратор</option></select></label>
+      <button>Добавить сотрудника</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

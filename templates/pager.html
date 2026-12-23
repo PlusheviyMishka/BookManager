@@ -1,0 +1,7 @@
+{% if page > 1 or docs|length > 10 %}
+<div class="line">
+  {% if page > 1 %}<a class="reset" href="{{ url_for(request.endpoint, page=page-1, **filters) }}">← Назад</a>{% endif %}
+  <span>Страница {{ page }}</span>
+  {% if docs|length > 10 %}<a class="reset" href="{{ url_for(request.endpoint, page=page+1, **filters) }}">Далее →</a>{% endif %}
+</div>
+{% endif %}

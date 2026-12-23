@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Справочники{% endblock %}
+{% block content %}
+<div class="page-title"><h1>Справочники</h1><a href="/" class="reset">К каталогу</a></div>
+<nav class="tabs">
+  {% for key, label in directories.items() %}
+    <a href="{{ url_for('management.directory',kind=key) }}" {% if kind == key %}aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<div class="split">
+  <section class="panel">
+    <form class="line filters">
+      <label>Поиск по справочнику<input type="search" name="q" value="{{ filters.q }}"></label>
+      <button>Найти</button>
+    </form>
+    {% for row in docs[:10] %}
+    <div class="line">
+      <div><strong>{{ row.label }}</strong><small>№ {{ row.id }}</small></div>
+      {% if kind == 'works' %}<a class="reset" href="{{ url_for('management.edition',work=row.id) }}">+ Издание</a>{% endif %}
+      <a class="reset" href="{{ url_for('management.directory',kind=kind,id=row.id) }}">Изменить</a>
+    </div>
+    {% else %}<p>Подходящих записей нет.</p>{% endfor %}
+    {% include "pager.html" %}
+  </section>
+  <section class="panel">
+    <h2>{{ 'Запись № ' ~ current.id if current else 'Новая запись' }}</h2>
+    <form method="post" class="fields" action="{{ url_for('management.directory',kind=kind) }}">
+      {{ csrf() }}
+      {% if current %}<input type="hidden" name="id" value="{{ current.id }}">{% endif %}
+      <label>{{ 'Имя автора' if kind == 'authors' else 'Название' }}
+        <input name="name" required maxlength="250" value="{{ (current.title if kind=='works' else current.name) if current else '' }}">
+      </label>
+      {% if kind == 'works' %}
+        <label>Описание<input name="description" value="{{ current.description or '' }}"></label>
+        {% for group, items in choices.items() %}
+          <fieldset class="choices">
+            <legend>{{ directories[group] }}</legend>
+            {% for item in items %}
+              <label><input type="checkbox" name="{{ group }}" value="{{ item.id }}" {% if item.selected %}checked{% endif %}>{{ item.name }}</label>
+            {% else %}<p>Сначала заполните справочник «{{ directories[group] }}».</p>{% endfor %}
+          </fieldset>
+        {% endfor %}
+        {% if current %}<small>Изменения затронут все издания произведения.</small>{% endif %}
+      {% endif %}
+      <button>{{ 'Сохранить' if current else 'Добавить' }}</button>
+      {% if current %}
+        <a href="{{ url_for('management.directory',kind=kind) }}" class="reset">Отменить редактирование</a>
+        <details>
+          <summary>Удаление записи</summary>
+          <p>Удаление доступно только для неиспользуемых записей.</p>
+          <button name="action" formnovalidate value="delete" class="danger">Удалить безвозвратно</button>
+        </details>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}

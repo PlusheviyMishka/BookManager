@@ -1,0 +1,1 @@
+"""Проверки BookManager в PostgreSQL."""
